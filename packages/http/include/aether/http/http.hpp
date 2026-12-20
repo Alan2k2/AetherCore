@@ -67,7 +67,7 @@ struct Response {
     std::string body;
     std::unordered_map<std::string, std::string> headers{
         {"Content-Type", "application/json; charset=utf-8"},
-        {"X-Powered-By", "AetherCore/0.1.0"},
+        {"X-Powered-By", "AetherCore/2.0.0"},
         {"X-Content-Type-Options", "nosniff"},
         {"X-Frame-Options", "DENY"},
         {"Referrer-Policy", "strict-origin-when-cross-origin"}

@@ -2,26 +2,31 @@
 #include <aether/auth/auth.hpp>
 #include <aether/core/config.hpp>
 #include <aether/database/adapter.hpp>
+#include <aether/flags/feature_flags.hpp>
 #include <aether/http/json.hpp>
 #include <aether/logging/logger.hpp>
+#include <aether/metrics/metrics.hpp>
 #include <aether/orm/orm.hpp>
 #include <aether/queue/queue.hpp>
 #include <aether/routing/router.hpp>
 #include <aether/security/security.hpp>
 #include <aether/testing/test_framework.hpp>
+#include <aether/webhooks/webhooks.hpp>
+#include <aether/workflows/workflow_engine.hpp>
+#include <api_keys/api_keys_module.hpp>
 
 using namespace aether;
 
 AETHER_TEST(json_serialize_and_parse) {
     http::JsonValue obj = http::JsonValue::object({
         {"platform", "AetherCore"},
-        {"version", 1},
+        {"version", 2},
         {"healthy", true}
     });
     std::string dumped = obj.dump();
     http::JsonValue parsed = http::JsonValue::parse(dumped);
     ASSERT_EQ(parsed.at("platform").asString(), std::string("AetherCore"));
-    ASSERT_EQ(parsed.at("version").asInt(), 1);
+    ASSERT_EQ(parsed.at("version").asInt(), 2);
     ASSERT_TRUE(parsed.at("healthy").asBool());
 }
 
@@ -90,6 +95,52 @@ AETHER_TEST(job_queue_enqueue_and_process) {
     ASSERT_EQ(popped->id, job.id);
     q.markCompleted(job.id, "done");
     ASSERT_EQ(q.find(job.id)->status, std::string("completed"));
+}
+
+// v2.0.0 Tests
+AETHER_TEST(v2_feature_flags_rollout_and_kill_switch) {
+    flags::FeatureFlagEngine engine;
+    engine.upsert("beta_ui", "Beta UI flag", false, 100);
+    auto offEval = engine.evaluate("beta_ui", "org_1");
+    ASSERT_TRUE(!offEval.value);
+    ASSERT_EQ(offEval.reason, std::string("kill_switch_off"));
+
+    engine.upsert("beta_ui", "Beta UI flag", true, 100);
+    auto onEval = engine.evaluate("beta_ui", "org_1");
+    ASSERT_TRUE(onEval.value);
+}
+
+AETHER_TEST(v2_durable_workflow_execution) {
+    workflows::WorkflowEngine engine;
+    auto run = engine.execute("wf_rag_ingest", "org_aether_demo");
+    ASSERT_EQ(run.status, std::string("completed"));
+    ASSERT_EQ(run.steps.size(), static_cast<size_t>(4));
+}
+
+AETHER_TEST(v2_metrics_collector_prometheus) {
+    metrics::MetricsCollector mc;
+    mc.recordRequest("/api/v2/flags", 200, 1.5);
+    mc.recordAiTokens(50, 75);
+    std::string prom = mc.prometheusText();
+    ASSERT_TRUE(prom.find("aethercore_http_requests_total 1") != std::string::npos);
+    ASSERT_TRUE(prom.find("aethercore_ai_tokens_total 125") != std::string::npos);
+}
+
+AETHER_TEST(v2_signed_webhooks_dispatch) {
+    webhooks::WebhookDispatcher dispatcher;
+    auto deliveries = dispatcher.dispatch("org_aether_demo", "workflow.completed", http::JsonValue::object({{"ok", true}}));
+    ASSERT_TRUE(!deliveries.empty());
+    ASSERT_TRUE(deliveries[0].signature.rfind("sha256=", 0) == 0);
+}
+
+AETHER_TEST(v2_scoped_api_key_lifecycle) {
+    logging::Logger logger("test");
+    security::AuditService audit(logger);
+    modules::api_keys::ApiKeyService keys(audit);
+    auto [rec, raw] = keys.create("CI Bot Key", "org_test", "usr_1", {"ai:chat"});
+    ASSERT_TRUE(keys.verify(raw).has_value());
+    ASSERT_TRUE(keys.revoke(rec.id, "org_test", "usr_1"));
+    ASSERT_TRUE(!keys.verify(raw).has_value());
 }
 
 int main() {

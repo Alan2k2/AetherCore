@@ -66,7 +66,7 @@ public:
 
 struct Config {
     std::string appName = "AetherCore";
-    std::string version = "0.1.0";
+    std::string version = "2.0.0";
     std::string env = "production";
     std::string host = "0.0.0.0";
     int port = 8080;

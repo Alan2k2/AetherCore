@@ -5,6 +5,7 @@
 ### AI-Native Application Platform Powered by a High-Performance C++20 Runtime
 
 [![CI](https://github.com/Alan2k2/AetherCore/actions/workflows/ci.yml/badge.svg)](https://github.com/Alan2k2/AetherCore/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/Version-2.0.0-6366F1?style=flat)](CHANGELOG.md)
 [![C++20](https://img.shields.io/badge/Runtime-C%2B%2B20-00599C?style=flat&logo=cplusplus&logoColor=white)](CMakeLists.txt)
 [![Next.js 15](https://img.shields.io/badge/Dashboard-Next.js%2015-000000?style=flat&logo=nextdotjs&logoColor=white)](frontend/dashboard)
 [![Docker](https://img.shields.io/badge/Container-Docker-2496ED?style=flat&logo=docker&logoColor=white)](Dockerfile)
