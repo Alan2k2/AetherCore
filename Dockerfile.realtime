@@ -1,0 +1,22 @@
+FROM gcc:13-bookworm AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY CMakeLists.txt aether.config ./
+COPY packages ./packages
+COPY modules ./modules
+COPY apps ./apps
+COPY tests ./tests
+RUN cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target aether-realtime
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home aether
+WORKDIR /app
+COPY --from=builder /src/build/aether-realtime /app/aether-realtime
+COPY --from=builder /src/aether.config /app/aether.config
+USER aether
+ENV HOST=0.0.0.0
+ENV PORT=8081
+EXPOSE 8081
+HEALTHCHECK --interval=30s --timeout=5s CMD curl -fsS http://127.0.0.1:${PORT}/health || exit 1
+CMD ["/app/aether-realtime"]

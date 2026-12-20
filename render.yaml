@@ -1,0 +1,57 @@
+# ==============================================================================
+# AetherCore Render Blueprint (Infrastructure as Code)
+# Deploy all C++20 backend services with 1 click:
+# https://render.com/deploy?repo=https://github.com/Alan2k2/AetherCore
+# ==============================================================================
+services:
+  - type: web
+    name: aether-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: AETHER_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: "*"
+      - key: AI_DEFAULT_MODEL
+        value: gpt-4o-mini
+
+  - type: web
+    name: aether-realtime
+    runtime: docker
+    dockerfilePath: ./Dockerfile.realtime
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: AETHER_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+
+  - type: worker
+    name: aether-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile.worker
+    plan: starter
+    autoDeploy: true
+    envVars:
+      - key: AETHER_ENV
+        value: production
+
+  - type: worker
+    name: aether-scheduler
+    runtime: docker
+    dockerfilePath: ./Dockerfile.scheduler
+    plan: starter
+    autoDeploy: true
+    envVars:
+      - key: AETHER_ENV
+        value: production
