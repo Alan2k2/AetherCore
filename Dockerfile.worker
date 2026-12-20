@@ -1,15 +1,18 @@
-FROM gcc:13-bookworm AS builder
-RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build && rm -rf /var/lib/apt/lists/*
+FROM debian:bookworm-slim AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY CMakeLists.txt aether.config ./
 COPY packages ./packages
 COPY modules ./modules
 COPY apps ./apps
 COPY tests ./tests
-RUN cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target aether-worker
+RUN cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build build --target aether-worker -j 2
 
 FROM debian:bookworm-slim AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libstdc++6 && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home aether
 WORKDIR /app
 COPY --from=builder /src/build/aether-worker /app/aether-worker

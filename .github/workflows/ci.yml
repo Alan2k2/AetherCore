@@ -59,5 +59,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Render Production Dockerfile
-        run: docker build -t aethercore-api:ci .
+      - name: Build & Smoke-Test Render Production Dockerfiles
+        run: |
+          docker build -t aethercore-api:ci -f Dockerfile .
+          docker run -d --name aether-api-test -p 18080:10000 -e PORT=10000 aethercore-api:ci
+          sleep 2
+          curl -fsS http://127.0.0.1:18080/health | grep -q '"status":"healthy"'
+          docker rm -f aether-api-test
+
+          docker build -t aethercore-realtime:ci -f Dockerfile.realtime .
+          docker run -d --name aether-rt-test -p 18081:10001 -e PORT=10001 aethercore-realtime:ci
+          sleep 2
+          curl -fsS http://127.0.0.1:18081/health | grep -q '"status":"healthy"'
+          docker rm -f aether-rt-test

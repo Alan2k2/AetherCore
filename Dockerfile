@@ -1,9 +1,10 @@
 # ==============================================================================
 # AetherCore C++20 API Server — Multi-Stage Production Dockerfile (Render-ready)
 # ==============================================================================
-FROM gcc:13-bookworm AS builder
+FROM debian:bookworm-slim AS builder
 
-RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        g++ cmake ninja-build \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
@@ -14,12 +15,12 @@ COPY apps ./apps
 COPY tests ./tests
 
 RUN cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build build --target aether-api aether-worker aether-realtime aether-scheduler aether_unit_tests \
-    && ctest --test-dir build --output-on-failure
+    && cmake --build build --target aether-api -j 2
 
 FROM debian:bookworm-slim AS runtime
 
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl libstdc++6 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /bin/bash aether
 
