@@ -10,6 +10,11 @@
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Alan2k2/AetherCore)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/Alan2k2/AetherCore&root-directory=frontend/dashboard)
 
+### Live Production Deployments
+
+- **Frontend Dashboard (Vercel):** https://dashboard-two-ashy-76ox9cbj3a.vercel.app
+- **C++20 API Server (Render):** https://aether-api-p5kz.onrender.com ([`/health`](https://aether-api-p5kz.onrender.com/health))
+
 ---
 
 ## Overview
